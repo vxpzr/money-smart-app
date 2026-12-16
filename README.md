@@ -1,154 +1,216 @@
 # Money Smart
 
-A private, self-hosted money tracker for one person: spending, savings, bills and subscriptions, budgets, trips, HECS and tax time. Run your own copy: entirely on your computer, free on Vercel + Supabase, or on your own server. Whichever you choose, it's locked so that **only you** can ever sign in.
+**Your own private money tracker.** See where your money goes, never miss a bill, and plan for the things you're saving for. It runs on your own computer or your own free accounts, and only you can ever sign in.
+
+[MIT licence](LICENSE) · Free · No ads, no tracking, no bank logins
+
+---
 
 ## What it does
 
-- **Dashboard**: money in and out, what's left over, cash flow over 6 months, bills coming up, and where your latest pay should go.
-- **Transactions**: add by hand or import a CSV from your bank. Duplicates are skipped and column mappings are remembered per bank.
-- **Bills & subscriptions**: weekly to yearly, with auto-pay, a "set aside" fund for big yearly bills, reminders, and a calendar file for your phone.
-- **Pay day planner**: splits each pay into bills due before the next one, savings for goals and trips, and what's left to spend per day.
-- **Savings goals and an emergency fund**: the emergency fund target is worked out from what life actually costs you.
-- **Budgets and insights**: monthly limits per category, and a plain-English read on your spending (this month vs. the same point last month, by category, weekday and payee).
-- **Trip planner and trip mode**: booked costs with deposits, a spending budget in the local currency at live exchange rates, cash to take, a savings plan per pay, and a phone-first "left to spend today" mode while you're away.
-- **Australian extras**: HECS/HELP projections (indexation, compulsory repayments, payoff year), and tax time (tag deductions, estimates, working-from-home calculator, CSV for your tax agent).
-- **Accounts**: everyday, savings, credit, loans, super, BNPL and HECS, plus net position and same-name disambiguation.
+- **Dashboard:** money in and out this month, what's left, and bills coming up.
+- **Spending:** add transactions by hand or import your bank's CSV. Set budgets, and get plain-English insights like "Spending is up 30% on last month".
+- **Bills and subscriptions:** reminders, a calendar file for your phone, and a fund that saves up for big yearly bills.
+- **Pay day planner:** each time you're paid, it shows what goes to bills, what goes to savings, and what's left to spend per day.
+- **Savings goals:** including an emergency fund worked out from what your life actually costs.
+- **Net worth:** everything you own minus everything you owe, charted over time. Loans show when they'll be paid off.
+- **Trips:** budget in the local currency, track deposits, and switch to a "left to spend today" mode while you're away.
+- **For Australians:** HECS/HELP projections and a tax time helper (deductions, work-from-home calculator, CSV for your accountant).
 
-Light and dark themes, animated throughout, and usable on a phone.
+Works on your phone, with light and dark themes.
 
-## Security model
+---
 
-This handles your financial life, so it's built to be boring to attack:
+## Get started
 
-- **One owner per instance.** Sign-ups are off. `OWNER_EMAIL` is the only address allowed, checked in the proxy and on the server. The owner account is created once through a token-protected `/setup` page.
-- **Password plus passkey, every time.** After the password, you must pass a WebAuthn passkey check (Face ID, Touch ID, Windows Hello or a security key). One-time recovery codes cover a lost device.
-- **The database enforces it.** Every table has Row Level Security, forced on, with policies requiring both "this is your row" and "this session passed the passkey check". A stolen password alone reads nothing, even straight from the Supabase API.
-- **No secrets in the browser.** The publishable key is safe because of RLS. The secret key is server-only and is used just to store passkeys and record verified sessions.
-- **Hardened web app.** A strict CSP with per-request nonces, HSTS, `frame-ancestors 'none'`, no referrer, and server-side validation (zod) on every write. CSV exports are protected against spreadsheet formula injection, and sign-ins and exports go to an audit log.
+Choose how you want to run it:
 
-See [SECURITY.md](SECURITY.md) to report a vulnerability.
+|                                                                             | Where it runs                                       | Cost        | Time    |
+| --------------------------------------------------------------------------- | --------------------------------------------------- | ----------- | ------- |
+| **[On your computer](#option-1-on-your-computer)**                          | Just your computer; nothing online                  | Free        | ~10 min |
+| **[Online with Vercel + Supabase](#option-2-online-with-vercel--supabase)** | The cloud, so you can use it on your phone anywhere | Free tiers  | ~15 min |
+| **[On your own server](#option-3-on-your-own-server)**                      | A VPS, home server or Raspberry Pi                  | Your server | ~20 min |
 
-## Running your own copy
+Not sure? Start with **Option 1** to try it. You can move online later.
 
-Pick whichever suits you. Every option is the same app with the same security; the only difference is where it runs.
+---
 
-|                          | Where it runs              | You need                                                  | Best for                                                      |
-| ------------------------ | -------------------------- | --------------------------------------------------------- | ------------------------------------------------------------- |
-| **A. Fully local**       | Your computer only         | Node 20+, Docker                                          | Trying it out, or keeping your data off the internet entirely |
-| **B. Vercel + Supabase** | The cloud (free tiers)     | GitHub, Vercel and Supabase accounts                      | Using it from your phone, anywhere                            |
-| **C. Your own server**   | Any machine that runs Node | A server with HTTPS, plus Supabase (cloud or self-hosted) | Running it on hardware you control                            |
+### Option 1: On your computer
 
-Start with the same two steps for all of them:
+**You need:** [Node.js](https://nodejs.org) 20 or newer, [Docker Desktop](https://www.docker.com/products/docker-desktop/) (open and running), and [Git](https://git-scm.com).
+
+**1. Download it**
 
 ```bash
-git clone https://github.com/vxpzr/money-smart-app && cd money-smart-app   # or your fork
+git clone https://github.com/vxpzr/money-smart-app
+cd money-smart-app
 npm install
 ```
 
-### A. Fully local
+**2. Start the database**
 
-Everything (app and database) runs on your computer. Nothing is sent anywhere, except currency codes for exchange rates if you use the trip planner.
+The first time, this downloads a few things, so give it a few minutes.
 
-1. Install and open [Docker Desktop](https://www.docker.com/products/docker-desktop/). The local database runs inside it.
-2. Start the database. The first run downloads Supabase's images, which takes a few minutes. It applies every migration in `supabase/migrations/` for you.
+```bash
+npm run db:start
+```
+
+**3. Add your settings**
+
+```bash
+cp .env.example .env.local
+npm run db:status -- -o env
+```
+
+Open `.env.local` in any text editor and fill it in using what the second command printed:
+
+| In `.env.local`                        | Put in                                                     |
+| -------------------------------------- | ---------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | `API_URL` (usually `http://127.0.0.1:54321`)               |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `PUBLISHABLE_KEY` (called `ANON_KEY` on older versions)    |
+| `SUPABASE_SECRET_KEY`                  | `SECRET_KEY` (called `SERVICE_ROLE_KEY` on older versions) |
+| `OWNER_EMAIL`                          | Your email. It's just your username; nothing gets emailed. |
+| `SETUP_TOKEN`                          | Any long random password you make up                       |
+
+Leave `APP_ORIGIN` empty.
+
+**4. Start Money Smart**
+
+```bash
+npm run build
+npm start
+```
+
+**5. Open [http://localhost:3000/setup](http://localhost:3000/setup)** and follow [Your first sign-in](#your-first-sign-in).
+
+> Always use `localhost`, not `127.0.0.1`. Passkeys only work on the address you set them up on.
+
+**Next time,** just run `npm run db:start`, then `npm start`. To shut down, stop the app with Ctrl+C and run `npm run db:stop`. Your data is kept.
+
+---
+
+### Option 2: Online with Vercel + Supabase
+
+**You need:** free accounts on [GitHub](https://github.com), [Supabase](https://supabase.com) and [Vercel](https://vercel.com), plus [Node.js](https://nodejs.org) 20+ on your computer.
+
+**1. Copy the code**
+
+Click **Fork** at the top of this page. That makes your own copy on GitHub. Then download it:
+
+```bash
+git clone https://github.com/<your-username>/money-smart-app
+cd money-smart-app
+npm install
+```
+
+**2. Create the database**
+
+1. In Supabase, click **New project**. Pick a region near you and save the database password somewhere.
+2. Set up the tables. Your project ref is in the project's URL, `supabase.com/dashboard/project/<ref>`.
    ```bash
-   npm run db:start
+   npx supabase login
+   npx supabase link --project-ref <your-project-ref>
+   npx supabase db push
    ```
-3. Show the local URL and keys:
-   ```bash
-   npm run db:status -- -o env
-   ```
-4. Create your settings file and fill it in from that output:
-   ```bash
-   cp .env.example .env.local
-   ```
-   - `NEXT_PUBLIC_SUPABASE_URL`: `API_URL` (usually `http://127.0.0.1:54321`)
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: `PUBLISHABLE_KEY` (or `ANON_KEY` on older CLIs)
-   - `SUPABASE_SECRET_KEY`: `SECRET_KEY` (or `SERVICE_ROLE_KEY`)
-   - `OWNER_EMAIL`: your email. Nothing is ever emailed; it's just your sign-in name.
-   - `SETUP_TOKEN`: any long random string, e.g. from `openssl rand -base64 32`
-   - Leave `APP_ORIGIN` empty.
-5. Run it:
-   ```bash
-   npm run build && npm start      # or `npm run dev` if you're changing the code
-   ```
-6. Open **http://localhost:3000/setup**, then follow [Create your account](#create-your-account).
+3. Go to **Authentication → Sign In / Providers** and turn **off** "Allow new users to sign up".
 
-Use `localhost`, not `127.0.0.1` or your computer's network address: passkeys need it.
+**3. Put it online**
 
-Day to day, run `npm run db:start` and then `npm start`. `npm run db:stop` shuts the database down and keeps your data. **`npm run db:reset` wipes everything**, so use the export in Settings first. Supabase Studio (a table viewer) is at http://127.0.0.1:54323 while the database is running.
+1. In Vercel, click **Add New → Project** and import your fork.
+2. Before you click Deploy, open **Environment Variables** and add these:
 
-### B. Vercel + Supabase (cloud)
+   | Name                                   | Where to find it                                             |
+   | -------------------------------------- | ------------------------------------------------------------ |
+   | `NEXT_PUBLIC_SUPABASE_URL`             | Supabase → **Project Settings → API** → Project URL          |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase → **Project Settings → API Keys** → Publishable key |
+   | `SUPABASE_SECRET_KEY`                  | Same page → Secret keys. In Vercel, tick **Sensitive**.      |
+   | `OWNER_EMAIL`                          | Your email, the only one that can ever sign in               |
+   | `SETUP_TOKEN`                          | Any long random password you make up                         |
 
-1. **Fork** this repo on GitHub.
-2. **Create the database.** Make a new [Supabase](https://supabase.com) project, ideally in the region nearest you. Then apply the migrations in `supabase/migrations/`, oldest first, either way:
-   - **CLI:** `npx supabase login`, then `npx supabase link --project-ref <your-project-ref>`, then `npx supabase db push`
-   - **SQL editor:** paste each file in filename order and run it
-3. **Lock down sign-in.** In **Authentication → Sign In / Providers**:
-   - turn **off** "Allow new users to sign up"
-   - keep Email on
-   - turn on leaked password protection if your plan has it
-4. **Deploy.** Import your fork at [vercel.com/new](https://vercel.com/new) and add these environment variables before the first deploy:
+3. Click **Deploy** and wait a minute or two.
 
-   | Variable                               | Value                                                                      |
-   | -------------------------------------- | -------------------------------------------------------------------------- |
-   | `NEXT_PUBLIC_SUPABASE_URL`             | Supabase → Settings → API                                                  |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_…`                                                         |
-   | `SUPABASE_SECRET_KEY`                  | `sb_secret_…`. Tick **Sensitive**, and never prefix it with `NEXT_PUBLIC_` |
-   | `OWNER_EMAIL`                          | the one email that may sign in                                             |
-   | `SETUP_TOKEN`                          | a long random string, for first run only                                   |
+**4. Finish up**
 
-5. **Tie it to your address.** Once it's deployed, add `APP_ORIGIN` with your exact site address (e.g. `https://my-money.vercel.app`, no slash at the end) and redeploy. Passkeys are bound to it.
-6. **Set the address in Supabase.** In **Authentication → URL Configuration**, set the Site URL to the same address.
-7. Open `https://<your-site>/setup`, then follow [Create your account](#create-your-account).
+1. Copy your new site's address, e.g. `https://my-money.vercel.app`.
+2. In Vercel, under **Settings → Environment Variables**, add `APP_ORIGIN` set to that address. Leave off the `/` at the end.
+3. Go to **Deployments**, click **⋯** on the latest one, then **Redeploy**.
+4. In Supabase, go to **Authentication → URL Configuration** and set **Site URL** to the same address.
 
-Every push to your fork's `main` branch then deploys automatically.
+**5. Open `https://<your-site>/setup`** and follow [Your first sign-in](#your-first-sign-in).
 
-### C. Your own server
+---
 
-Run it on any machine with Node 20+ (a VPS, a home server or a Raspberry Pi):
+### Option 3: On your own server
 
-1. Set up a database: either a Supabase cloud project (steps 2–3 of option B), or [self-hosted Supabase](https://supabase.com/docs/guides/self-hosting) with the migrations applied.
-2. Put the same variables as option B in `.env.local`, with `APP_ORIGIN` set to your site's address.
-3. Build and run it. Keep it running with whatever you prefer, e.g. pm2 or systemd.
-   ```bash
-   npm run build && npm start   # listens on port 3000; set PORT to change it
-   ```
-4. Put it behind **HTTPS** with a reverse proxy, e.g. Caddy, nginx or Cloudflare Tunnel. Passkeys and secure cookies need HTTPS on anything other than localhost.
+For people comfortable running a server:
 
-### Create your account
+1. Create a database. Either follow step 2 of Option 2 (Supabase cloud) or use [self-hosted Supabase](https://supabase.com/docs/guides/self-hosting), then run `npx supabase db push` against it.
+2. Clone this repo onto the server and run `npm install`.
+3. Create `.env.local` with the same values as Option 2, plus `APP_ORIGIN` set to your site's `https://` address.
+4. Run `npm run build`, then `npm start`. It listens on port 3000; set `PORT` to change it. Keep it running with pm2 or systemd.
+5. Put it behind **HTTPS**, using Caddy, nginx or Cloudflare Tunnel. Passkeys won't work without it.
+6. Open `/setup` and follow [Your first sign-in](#your-first-sign-in).
 
-Same for every option:
+---
 
-1. Go to `/setup`, enter your `SETUP_TOKEN`, your `OWNER_EMAIL` and a password (12+ characters, with upper case, lower case and a number).
-2. Sign in and register a passkey (Face ID, Touch ID, Windows Hello or a security key).
-3. **Save your recovery codes somewhere safe.** They're the only way in if you lose your passkey.
-4. Go through onboarding.
-5. **Remove `SETUP_TOKEN`** (and redeploy or restart). `/setup` disappears for good.
+## Your first sign-in
 
-Passkeys belong to one web address. Moving to a new address means signing in with a recovery code and adding a passkey there.
+The same for every option:
 
-### Updating
+1. On the **/setup** page, enter:
+   - your `SETUP_TOKEN`
+   - your `OWNER_EMAIL`
+   - a password: 12+ characters, mixing upper case, lower case and numbers
+2. **Sign in** and **add a passkey**: Face ID, Touch ID, Windows Hello, your phone, or a security key.
+3. **Save your recovery codes.** Print them or put them in a password manager. They're your only way back in if you lose your passkey.
+4. Answer the **welcome questions**: income, accounts, bills and goals. You can change everything later.
+5. **Remove `SETUP_TOKEN`** from your settings. On Vercel, redeploy afterwards; elsewhere, restart. The setup page then disappears for good.
 
-Pull the latest changes (or sync your fork), run `npm install`, and apply any new migrations:
+That's it. You're in.
 
-- local: `npm run db:reset` re-applies everything but **wipes data**, so prefer `npx supabase migration up`
-- cloud: `npx supabase db push`
+**Tip:** on your phone, open your site and choose **Add to Home Screen**. It then opens like an app.
 
-Then rebuild or redeploy.
+---
 
-### Checks
+## Updating
 
-`npm run typecheck`, `npm run lint` and `npm test`.
+When a new version comes out:
 
-## Stack
+1. Get the new code. If you forked, click **Sync fork** on GitHub, then `git pull`. If you cloned, just `git pull`.
+2. Run `npm install`.
+3. Update the database:
+   - On your computer: `npx supabase migration up`
+   - Online: `npx supabase db push`
+4. Restart (`npm run build && npm start`). On Vercel this happens automatically when your fork updates.
 
-Next.js (App Router, server actions), React, TypeScript, Tailwind CSS, Motion, Supabase (Postgres, Auth, RLS), zod and Vitest. Money is stored as integer cents. Currency, locale and timezone are per user, and AUD is the default.
+Before big updates, it's worth downloading a backup from **Settings → Export JSON**.
 
-## Notes
+---
 
-The tax, HECS and exchange-rate figures are **estimates for planning**, not financial or tax advice. Exchange rates come from the ECB via [Frankfurter](https://frankfurter.dev); only currency codes are sent.
+## Something not working?
 
-## Licence
+| Problem                             | Fix                                                                                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| "Money Smart is not configured"     | A setting is missing from `.env.local` (or from Vercel). Check all five from the table above.                                |
+| `/setup` shows "page not found"     | `SETUP_TOKEN` or `SUPABASE_SECRET_KEY` isn't set, or your account already exists, in which case just go to `/login`.         |
+| Passkey says "Something went wrong" | Passkeys only work on the address you made them on. Use a recovery code, then add a new passkey in **Settings**.             |
+| Lost your passkey                   | On the sign-in screen, choose **Use a recovery code**. Then add a new passkey and create new recovery codes in **Settings**. |
+| `npm run db:start` fails            | Make sure Docker Desktop is open and running, then try again.                                                                |
+| "Use the email set in OWNER_EMAIL"  | The email on `/setup` must exactly match `OWNER_EMAIL`.                                                                      |
 
-[MIT](LICENSE). Use it, change it, share it.
+---
+
+## Is my data safe?
+
+- **Only you can sign in.** Sign-ups are switched off, and only the one email you choose is allowed.
+- **A password isn't enough.** Every sign-in also needs your passkey.
+- **The database itself enforces this.** Even someone holding your password can't read a single row through the database's own interface.
+- **Your data stays yours.** It lives in your database, not ours. There's no tracking, and you can export or delete everything from Settings.
+
+More detail and how to report a problem: [SECURITY.md](SECURITY.md).
+
+The tax, HECS and exchange-rate figures are estimates to help you plan, not financial advice.
+
+---
+
+<sub>Built with Next.js, Supabase and Tailwind. Development: `npm run dev`, `npm test`, `npm run lint`, `npm run typecheck`. MIT licensed.</sub>
